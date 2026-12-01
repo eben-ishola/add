@@ -7,6 +7,8 @@ export declare class StaffController {
     constructor(staffService: StaffService, branchService: BranchService);
     private isHrAdminActor;
     private getDepartmentName;
+    private canEditEmploymentDetails;
+    private selfServiceUpdate;
     private assertCanActOnWorkflowStage;
     getExport(subsidiaryId?: string, branch?: string, department?: string, status?: string, confirmed?: string, searchText?: string, supervisorScope?: string): Promise<any>;
     createStaff(payload: CreateStaffDto): Promise<any>;
@@ -38,7 +40,7 @@ export declare class StaffController {
     getAnniversaryToday(): Promise<any[]>;
     getAnniversryThisMonth(): Promise<any[]>;
     getStaffByLevel(payGrade: string, authHeader: string, subsidiaryId: string): Promise<any>;
-    updateStaff(payload: UpdateStaffDto, id: string): Promise<any>;
+    updateStaff(payload: UpdateStaffDto, id: string, user: any): Promise<any>;
     updateRent(payload: any, id: string, files?: {
         rentReceipt?: Express.Multer.File[];
         rentSupporting?: Express.Multer.File[];

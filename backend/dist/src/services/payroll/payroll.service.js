@@ -25,6 +25,7 @@ const notice_service_1 = require("../comms/notice.service");
 const access_control_util_2 = require("../../utils/shared/access-control.util");
 const leave_allowance_approval_schema_1 = require("../../schemas/leave-allowance-approval.schema");
 const user_service_1 = require("../user/user.service");
+const user_schema_1 = require("../../schemas/user.schema");
 const workflow_notifier_service_1 = require("../comms/workflow-notifier.service");
 const payroll_tax_service_1 = require("./payroll-tax.service");
 const payroll_notification_service_1 = require("./payroll-notification.service");
@@ -61,7 +62,7 @@ const PAYROLL_APPROVAL_STATUS = {
     REJECTED: 'REJECTED',
 };
 let PayrollService = PayrollService_1 = class PayrollService {
-    constructor(payrollModel, processedPayrollModel, payrollApprovalModel, leaveAllowanceApprovalModel, entityService, staffService, noticeService, workflowNotifier, payrollTaxService, payrollNotificationService, payrollMappingService, payrollPerformanceService, payrollExportService, payrollPayslipApprovalService, payrollApprovalEnrichmentService, payrollWorkflowConfigService, payrollApprovalTransitionService, payrollProcessedPersistenceService, payrollRunService, payrollAttendanceService, payrollRowDisplayService, payrollIdentifierHydrationService, payrollApprovalReadService, payrollGrossAdjustmentService) {
+    constructor(payrollModel, processedPayrollModel, payrollApprovalModel, leaveAllowanceApprovalModel, entityService, staffService, noticeService, workflowNotifier, payrollTaxService, payrollNotificationService, payrollMappingService, payrollPerformanceService, payrollExportService, payrollPayslipApprovalService, payrollApprovalEnrichmentService, payrollWorkflowConfigService, payrollApprovalTransitionService, payrollProcessedPersistenceService, payrollRunService, payrollAttendanceService, payrollRowDisplayService, payrollIdentifierHydrationService, payrollApprovalReadService, payrollGrossAdjustmentService, userModel) {
         this.payrollModel = payrollModel;
         this.processedPayrollModel = processedPayrollModel;
         this.payrollApprovalModel = payrollApprovalModel;
@@ -86,6 +87,7 @@ let PayrollService = PayrollService_1 = class PayrollService {
         this.payrollIdentifierHydrationService = payrollIdentifierHydrationService;
         this.payrollApprovalReadService = payrollApprovalReadService;
         this.payrollGrossAdjustmentService = payrollGrossAdjustmentService;
+        this.userModel = userModel;
     }
     async resolveCalloverPayrollRows(payload) {
         const approvalId = String(payload?.approvalId ?? '').trim();
@@ -811,23 +813,40 @@ let PayrollService = PayrollService_1 = class PayrollService {
             ...(entityMatch?.entity ? { entity: entityMatch.entity } : { entity: entityId }),
         };
         const projection = 'entity status types data year month createdAt updatedAt reviewerApprovedAt approverApprovedAt postingApprovedAt initiatorId requestedBy reviewerIds approverIds postingIds auditViewerIds reviewerApprovedBy approverApprovedBy postingApprovedBy batchId requestedByName initiatorName initiatorComment reviewerApprovedByName approverApprovedByName postingApprovedByName reviewerComment rejectionReason currentStage processedAt';
+        const crossEntityApprovalQuery = this.userModel
+            ? { status: PAYROLL_APPROVAL_STATUS.APPROVED }
+            : approvalQuery;
         let approvals = await this.leaveAllowanceApprovalModel
-            .find(approvalQuery)
+            .find(crossEntityApprovalQuery)
             .select(projection)
             .lean();
         if (!approvals.length) {
             const legacyApprovals = await this.payrollApprovalModel
-                .find(approvalQuery)
+                .find(crossEntityApprovalQuery)
                 .select(projection)
                 .lean();
             const leaveLegacyApprovals = legacyApprovals.filter((legacyApproval) => this.isLeaveAllowanceBatchFromApproval(legacyApproval));
             if (leaveLegacyApprovals.length) {
                 await Promise.all(leaveLegacyApprovals.map((legacyApproval) => this.syncLeaveAllowanceApprovalRecord(legacyApproval, { forceCreate: true })));
                 approvals = await this.leaveAllowanceApprovalModel
-                    .find(approvalQuery)
+                    .find(crossEntityApprovalQuery)
                     .select(projection)
                     .lean();
             }
+        }
+        let currentEntityStaffIdentifiers = null;
+        if (this.userModel) {
+            const entityVariants = [entityId];
+            if (mongoose_2.Types.ObjectId.isValid(entityId)) {
+                entityVariants.push(new mongoose_2.Types.ObjectId(entityId));
+            }
+            const staff = await this.userModel
+                .find({ entity: { $in: entityVariants } })
+                .select('_id staffId staffID userId userID email')
+                .lean();
+            currentEntityStaffIdentifiers = new Set(staff.flatMap((member) => this.collectIdentifierValues(member?._id, member?.staffId, member?.staffID, member?.userId, member?.userID, member?.email)
+                .map((identifier) => String(identifier ?? '').trim().toLowerCase())
+                .filter(Boolean)));
         }
         const paidUserIds = new Set();
         approvals.forEach((approval) => {
@@ -838,11 +857,15 @@ let PayrollService = PayrollService_1 = class PayrollService {
             const rows = this.resolvePayrollApprovalRows(approval?.data);
             rows.forEach((row) => {
                 const identifiers = this.collectIdentifierValues(row, row?.staff, row?.staffId, row?.employeeId, row?.userId, row?.staffObjectId, row?.id, row?._id, row?.email, row?.employeeInformation);
-                identifiers.forEach((identifier) => {
-                    const normalized = String(identifier ?? '').trim().toLowerCase();
-                    if (normalized) {
-                        paidUserIds.add(normalized);
-                    }
+                const normalizedIdentifiers = identifiers
+                    .map((identifier) => String(identifier ?? '').trim().toLowerCase())
+                    .filter(Boolean);
+                if (currentEntityStaffIdentifiers &&
+                    !normalizedIdentifiers.some((identifier) => currentEntityStaffIdentifiers.has(identifier))) {
+                    return;
+                }
+                normalizedIdentifiers.forEach((identifier) => {
+                    paidUserIds.add(identifier);
                 });
             });
         });
@@ -2016,6 +2039,8 @@ exports.PayrollService = PayrollService = PayrollService_1 = __decorate([
     __param(3, (0, mongoose_1.InjectModel)(leave_allowance_approval_schema_1.LeaveAllowanceApproval.name)),
     __param(7, (0, common_1.Optional)()),
     __param(23, (0, common_1.Optional)()),
+    __param(24, (0, common_1.Optional)()),
+    __param(24, (0, mongoose_1.InjectModel)(user_schema_1.User.name)),
     __metadata("design:paramtypes", [mongoose_2.Model,
         mongoose_2.Model,
         mongoose_2.Model,
@@ -2039,6 +2064,7 @@ exports.PayrollService = PayrollService = PayrollService_1 = __decorate([
         payroll_row_display_service_1.PayrollRowDisplayService,
         payroll_identifier_hydration_service_1.PayrollIdentifierHydrationService,
         payroll_approval_read_service_1.PayrollApprovalReadService,
-        payroll_gross_adjustment_service_1.PayrollGrossAdjustmentService])
+        payroll_gross_adjustment_service_1.PayrollGrossAdjustmentService,
+        mongoose_2.Model])
 ], PayrollService);
 //# sourceMappingURL=payroll.service.js.map

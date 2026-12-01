@@ -64,6 +64,22 @@ let StaffController = class StaffController {
             : user?.department;
         return String(value ?? '').trim().toLowerCase();
     }
+    canEditEmploymentDetails(user) {
+        return (0, access_control_util_1.userIsSuperAdmin)(user) || (0, access_control_util_1.userHasPermission)(user, ['edit employees']);
+    }
+    selfServiceUpdate(payload) {
+        const allowedFields = new Set([
+            'firstName',
+            'middleName',
+            'lastName',
+            'email',
+            'phoneNumber',
+            'photo',
+            'dateOfBirth',
+            'employeeInformation',
+        ]);
+        return Object.fromEntries(Object.entries(payload).filter(([field]) => allowedFields.has(field)));
+    }
     async assertCanActOnWorkflowStage(user, type, staffUserId) {
         if (this.isHrAdminActor(user))
             return;
@@ -181,9 +197,16 @@ let StaffController = class StaffController {
     async getStaffByLevel(payGrade, authHeader, subsidiaryId) {
         return this.staffService.getStaffByLevel(payGrade, subsidiaryId);
     }
-    async updateStaff(payload, id) {
-        payload.id = id;
-        return this.staffService.updateStaff(payload);
+    async updateStaff(payload, id, user) {
+        const targetId = String(id ?? '').trim();
+        const actorId = String(user?._id ?? user?.id ?? user?.userId ?? '').trim();
+        const canEditEmploymentDetails = this.canEditEmploymentDetails(user);
+        if (!canEditEmploymentDetails && (!actorId || actorId !== targetId)) {
+            throw new common_1.ForbiddenException('You can only update your own profile.');
+        }
+        const permittedPayload = canEditEmploymentDetails ? payload : this.selfServiceUpdate(payload);
+        permittedPayload.id = id;
+        return this.staffService.updateStaff(permittedPayload);
     }
     async updateRent(payload, id, files) {
         payload.id = id;
@@ -444,8 +467,9 @@ __decorate([
     (0, common_1.UsePipes)(request_validation_pipe_1.requestValidationPipe),
     __param(0, (0, common_1.Body)()),
     __param(1, (0, common_1.Param)('id')),
+    __param(2, (0, user_decorator_1.UserOne)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [staff_request_dto_1.UpdateStaffDto, String]),
+    __metadata("design:paramtypes", [staff_request_dto_1.UpdateStaffDto, String, Object]),
     __metadata("design:returntype", Promise)
 ], StaffController.prototype, "updateStaff", null);
 __decorate([

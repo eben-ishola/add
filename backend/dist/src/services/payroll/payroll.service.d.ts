@@ -7,6 +7,7 @@ import { NoticeService } from 'src/services/comms/notice.service';
 import { TaxConfig, TaxConfigDocument } from 'src/schemas/tax-config.schema';
 import { LeaveAllowanceApproval } from 'src/schemas/leave-allowance-approval.schema';
 import { StaffService } from 'src/services/user/user.service';
+import { User } from 'src/schemas/user.schema';
 import { WorkflowNotifier } from 'src/services/comms/workflow-notifier.service';
 import { PayrollTaxService } from 'src/services/payroll/payroll-tax.service';
 import { PayrollNotificationService } from 'src/services/payroll/payroll-notification.service';
@@ -49,7 +50,8 @@ export declare class PayrollService {
     private readonly payrollIdentifierHydrationService;
     private readonly payrollApprovalReadService;
     private readonly payrollGrossAdjustmentService?;
-    constructor(payrollModel: Model<Payroll>, processedPayrollModel: Model<ProcessedPayroll>, payrollApprovalModel: Model<PayrollApproval>, leaveAllowanceApprovalModel: Model<LeaveAllowanceApproval>, entityService: SubsidiaryService, staffService: StaffService, noticeService: NoticeService, workflowNotifier: WorkflowNotifier, payrollTaxService: PayrollTaxService, payrollNotificationService: PayrollNotificationService, payrollMappingService: PayrollMappingService, payrollPerformanceService: PayrollPerformanceService, payrollExportService: PayrollExportService, payrollPayslipApprovalService: PayrollPayslipApprovalService, payrollApprovalEnrichmentService: PayrollApprovalEnrichmentService, payrollWorkflowConfigService: PayrollWorkflowConfigService, payrollApprovalTransitionService: PayrollApprovalTransitionService, payrollProcessedPersistenceService: PayrollProcessedPersistenceService, payrollRunService: PayrollRunService, payrollAttendanceService: PayrollAttendanceService, payrollRowDisplayService: PayrollRowDisplayService, payrollIdentifierHydrationService: PayrollIdentifierHydrationService, payrollApprovalReadService: PayrollApprovalReadService, payrollGrossAdjustmentService?: PayrollGrossAdjustmentService);
+    private readonly userModel?;
+    constructor(payrollModel: Model<Payroll>, processedPayrollModel: Model<ProcessedPayroll>, payrollApprovalModel: Model<PayrollApproval>, leaveAllowanceApprovalModel: Model<LeaveAllowanceApproval>, entityService: SubsidiaryService, staffService: StaffService, noticeService: NoticeService, workflowNotifier: WorkflowNotifier, payrollTaxService: PayrollTaxService, payrollNotificationService: PayrollNotificationService, payrollMappingService: PayrollMappingService, payrollPerformanceService: PayrollPerformanceService, payrollExportService: PayrollExportService, payrollPayslipApprovalService: PayrollPayslipApprovalService, payrollApprovalEnrichmentService: PayrollApprovalEnrichmentService, payrollWorkflowConfigService: PayrollWorkflowConfigService, payrollApprovalTransitionService: PayrollApprovalTransitionService, payrollProcessedPersistenceService: PayrollProcessedPersistenceService, payrollRunService: PayrollRunService, payrollAttendanceService: PayrollAttendanceService, payrollRowDisplayService: PayrollRowDisplayService, payrollIdentifierHydrationService: PayrollIdentifierHydrationService, payrollApprovalReadService: PayrollApprovalReadService, payrollGrossAdjustmentService?: PayrollGrossAdjustmentService, userModel?: Model<User>);
     private static readonly SUPER_ADMIN_ROLE_NAMES;
     private resolveCalloverPayrollRows;
     private hasCalloverContext;

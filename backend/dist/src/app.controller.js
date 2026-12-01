@@ -271,7 +271,8 @@ __decorate([
     __metadata("design:returntype", Promise)
 ], AppController.prototype, "getDepartments", null);
 __decorate([
-    (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard, audit_write_guard_1.AuditWriteGuard),
+    (0, authorization_decorator_1.RequirePermissions)('edit departments'),
+    (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard, permissions_guard_1.PermissionsGuard, audit_write_guard_1.AuditWriteGuard),
     (0, common_1.Post)('departments'),
     __param(0, (0, common_1.Body)()),
     __metadata("design:type", Function),
@@ -279,7 +280,8 @@ __decorate([
     __metadata("design:returntype", Promise)
 ], AppController.prototype, "createDepartment", null);
 __decorate([
-    (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard, audit_write_guard_1.AuditWriteGuard),
+    (0, authorization_decorator_1.RequirePermissions)('edit departments'),
+    (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard, permissions_guard_1.PermissionsGuard, audit_write_guard_1.AuditWriteGuard),
     (0, common_1.Patch)('departments/:id'),
     __param(0, (0, common_1.Param)('id')),
     __param(1, (0, common_1.Body)()),

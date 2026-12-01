@@ -178,6 +178,7 @@ exports.DEFAULT_PERMISSIONS = [
     createPermission('view calendar', 'Access organisational calendar and events.', DOMAINS.COMMUNICATIONS, 'view'),
     createPermission('manage calendar', 'Create or edit calendar events.', DOMAINS.COMMUNICATIONS, 'manage'),
     createPermission('view organization', 'View organisation charts and structures.', DOMAINS.SYSTEM_AUDIT, 'view'),
+    createPermission('edit departments', 'Create or update department definitions.', DOMAINS.SYSTEM_AUDIT, 'edit'),
     createPermission('view roles', 'View role definitions and assignments.', DOMAINS.SYSTEM_AUDIT, 'view'),
     createPermission('create roles', 'Create new roles.', DOMAINS.SYSTEM_AUDIT, 'create'),
     createPermission('edit roles', 'Modify role definitions.', DOMAINS.SYSTEM_AUDIT, 'edit'),
@@ -275,6 +276,7 @@ exports.DEFAULT_ROLES = [
             'view calendar',
             'manage calendar',
             'view organization',
+            'edit departments',
             'view roles',
             'create roles',
             'edit roles',
@@ -302,6 +304,7 @@ exports.DEFAULT_ROLES = [
             'portal settings',
             'manage system settings',
             'view activity logs',
+            'edit departments',
         ],
     },
     {
@@ -369,6 +372,7 @@ exports.DEFAULT_ROLES = [
             'update rent',
             'disciplinary tracking',
             'manage disciplinary cases',
+            'edit departments',
         ],
     },
     {

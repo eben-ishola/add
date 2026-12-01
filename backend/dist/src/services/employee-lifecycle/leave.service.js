@@ -1492,9 +1492,20 @@ let LeaveService = LeaveService_1 = class LeaveService {
         }
         else {
             const scopedEntityId = this.normalizeEntityId(entity) ?? this.normalizeEntityId(user?.entity);
-            const entityOr = orStringOrObjectId("entity", scopedEntityId);
-            if (entityOr)
-                and.push(entityOr);
+            const scopedEntityValues = asBothTypes(scopedEntityId);
+            if (!scopedEntityValues.length) {
+                return { data: [], total: 0, page: 1, limit: safeLimit, totalPages: 1 };
+            }
+            const scopedStaff = await this.userModel
+                .find({ entity: { $in: scopedEntityValues } })
+                .select('_id')
+                .lean()
+                .exec();
+            const scopedStaffIds = scopedStaff.flatMap((staff) => asBothTypes(staff?._id));
+            if (!scopedStaffIds.length) {
+                return { data: [], total: 0, page: 1, limit: safeLimit, totalPages: 1 };
+            }
+            and.push({ userId: { $in: scopedStaffIds } });
         }
         const filter = and.length === 0 ? {} : and.length === 1 ? and[0] : { $and: and };
         const total = await this.leaveModel
