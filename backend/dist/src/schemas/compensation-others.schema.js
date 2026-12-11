@@ -122,6 +122,10 @@ __decorate([
     __metadata("design:type", String)
 ], CompensationOthers.prototype, "glCode", void 0);
 __decorate([
+    (0, mongoose_1.Prop)({ type: mongoose_2.default.Schema.Types.ObjectId, ref: 'CompensationConfig' }),
+    __metadata("design:type", mongoose_2.default.Types.ObjectId)
+], CompensationOthers.prototype, "config", void 0);
+__decorate([
     (0, mongoose_1.Prop)({ type: String, required: true }),
     __metadata("design:type", String)
 ], CompensationOthers.prototype, "month", void 0);

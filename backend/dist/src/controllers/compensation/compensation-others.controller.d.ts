@@ -10,24 +10,12 @@ export declare class CompensationOthersController {
         hasAssignments: boolean;
         count: number;
     }>;
-    list(req: any, entity?: string, month?: string, status?: string, assignedOnly?: string, assignedId?: string, userId?: string): Promise<(import("mongoose").FlattenMaps<import("../../schemas/compensation-others.schema").CompensationOthersDocument> & Required<{
-        _id: import("mongoose").FlattenMaps<unknown>;
-    }> & {
-        __v: number;
-    })[]>;
-    findById(id: string): Promise<import("mongoose").FlattenMaps<import("../../schemas/compensation-others.schema").CompensationOthersDocument> & Required<{
-        _id: import("mongoose").FlattenMaps<unknown>;
-    }> & {
-        __v: number;
-    }>;
+    list(req: any, entity?: string, month?: string, status?: string, assignedOnly?: string, assignedId?: string, userId?: string): Promise<any[]>;
+    findById(id: string): Promise<any>;
     act(id: string, body: {
         stage: 'reviewer' | 'approver' | 'poster';
         action: 'approve' | 'reject';
-    }, req: any): Promise<import("../../schemas/compensation-others.schema").CompensationOthers & import("mongoose").Document<unknown, any, any, Record<string, any>, {}> & Required<{
-        _id: unknown;
-    }> & {
-        __v: number;
-    }>;
+    }, req: any): Promise<any>;
     switchAccount(id: string, body: {
         staffId?: string;
         employeeId?: string;

@@ -59,6 +59,58 @@ let CompensationOthersService = CompensationOthersService_1 = class Compensation
         }
         return null;
     }
+    configTitleKey(entity, title) {
+        const entityId = String(entity?._id ?? entity ?? '').trim();
+        const normalizedTitle = String(title ?? '').trim().toLowerCase();
+        return entityId && normalizedTitle ? `${entityId}::${normalizedTitle}` : '';
+    }
+    async applyLiveGlCodes(docs) {
+        if (!this.configModel || !docs.length)
+            return docs;
+        const configIds = new Set();
+        const entityIds = new Set();
+        for (const doc of docs) {
+            const configId = String(doc?.config?._id ?? doc?.config ?? '').trim();
+            if (mongoose_2.default.Types.ObjectId.isValid(configId))
+                configIds.add(configId);
+            const entityId = String(doc?.entity?._id ?? doc?.entity ?? '').trim();
+            if (mongoose_2.default.Types.ObjectId.isValid(entityId))
+                entityIds.add(entityId);
+        }
+        if (!configIds.size && !entityIds.size)
+            return docs;
+        const toIds = (ids) => Array.from(ids).map((id) => new mongoose_2.default.Types.ObjectId(id));
+        const configs = (await this.configModel
+            .find({
+            $or: [
+                ...(configIds.size ? [{ _id: { $in: toIds(configIds) } }] : []),
+                ...(entityIds.size ? [{ entity: { $in: toIds(entityIds) } }] : []),
+            ],
+        })
+            .select('_id entity title glCode')
+            .lean()
+            .exec());
+        const glById = new Map();
+        const glByTitle = new Map();
+        for (const config of configs) {
+            const glCode = String(config.glCode ?? '').trim();
+            if (!glCode)
+                continue;
+            glById.set(String(config._id), glCode);
+            const key = this.configTitleKey(config.entity, config.title);
+            if (key)
+                glByTitle.set(key, glCode);
+        }
+        for (const doc of docs) {
+            const configId = String(doc?.config?._id ?? doc?.config ?? '').trim();
+            const liveGl = configId
+                ? glById.get(configId)
+                : glByTitle.get(this.configTitleKey(doc?.entity, doc?.title));
+            if (liveGl)
+                doc.glCode = liveGl;
+        }
+        return docs;
+    }
     toObjectId(value, field) {
         if (!value || !mongoose_2.default.Types.ObjectId.isValid(value)) {
             throw new common_1.BadRequestException(`Invalid ${field} provided.`);
@@ -243,10 +295,14 @@ let CompensationOthersService = CompensationOthersService_1 = class Compensation
             };
         });
         const totalAmount = entries.reduce((sum, entry) => sum + entry.amount, 0);
+        const configId = String(dto.configId ?? '').trim();
         const created = await this.othersModel.create({
             entity,
             title,
             glCode,
+            config: mongoose_2.default.Types.ObjectId.isValid(configId)
+                ? new mongoose_2.default.Types.ObjectId(configId)
+                : undefined,
             month,
             totalAmount,
             entries,
@@ -331,7 +387,7 @@ let CompensationOthersService = CompensationOthersService_1 = class Compensation
                 return [];
             }
         }
-        return this.othersModel
+        const docs = await this.othersModel
             .find(query)
             .sort({ createdAt: -1 })
             .populate({ path: 'entity', select: '_id name short' })
@@ -340,6 +396,7 @@ let CompensationOthersService = CompensationOthersService_1 = class Compensation
             .populate({ path: 'workflow.posterId', select: '_id firstName lastName email' })
             .populate({ path: 'createdBy', select: '_id firstName lastName email' })
             .lean();
+        return this.applyLiveGlCodes(docs);
     }
     async updateFinanceComment(id, user, comment) {
         if (!mongoose_2.default.Types.ObjectId.isValid(id)) {
@@ -436,7 +493,8 @@ let CompensationOthersService = CompensationOthersService_1 = class Compensation
                 doc,
             });
         }
-        return doc.toObject();
+        const [withLiveGl] = await this.applyLiveGlCodes([doc.toObject()]);
+        return withLiveGl;
     }
     async switchApprovalAccount(_user, othersId, staffId, accountType) {
         if (!mongoose_2.default.Types.ObjectId.isValid(othersId)) {
@@ -581,7 +639,8 @@ let CompensationOthersService = CompensationOthersService_1 = class Compensation
             .lean();
         if (!doc)
             throw new common_1.NotFoundException('Compensation record not found.');
-        return doc;
+        const [withLiveGl] = await this.applyLiveGlCodes([doc]);
+        return withLiveGl;
     }
 };
 exports.CompensationOthersService = CompensationOthersService;

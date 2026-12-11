@@ -43,6 +43,7 @@ export declare class CompensationOthers {
     entity: mongoose.Types.ObjectId;
     title: string;
     glCode: string;
+    config?: mongoose.Types.ObjectId;
     month: string;
     totalAmount: number;
     entries: CompensationOthersEntry[];

@@ -1,5 +1,5 @@
-import mongoose, { Model } from 'mongoose';
-import { CompensationOthers, CompensationOthersDocument } from '../../schemas/compensation-others.schema';
+import { Model } from 'mongoose';
+import { CompensationOthersDocument } from '../../schemas/compensation-others.schema';
 import { WorkflowNotifier } from 'src/services/comms/workflow-notifier.service';
 interface GenerateOthersEntryDto {
     userId: string;
@@ -18,6 +18,7 @@ export interface GenerateOthersDto {
     entity: string;
     title: string;
     glCode: string;
+    configId?: string;
     month: string;
     workflow: GenerateOthersWorkflowDto;
     entries: GenerateOthersEntryDto[];
@@ -31,6 +32,8 @@ export declare class CompensationOthersService {
     private readonly workflowNotifier?;
     constructor(othersModel: Model<CompensationOthersDocument>, userModel: Model<any>, subsidiaryModel: Model<any>, configModel?: Model<any>, workflowNotifier?: WorkflowNotifier);
     private resolveEntityObjectId;
+    private configTitleKey;
+    private applyLiveGlCodes;
     private toObjectId;
     private normalizeIdentifier;
     private getUserIdentifierVariants;
@@ -52,26 +55,14 @@ export declare class CompensationOthersService {
         status?: string;
         assignedOnly?: boolean;
         assignedId?: string;
-    }, user?: any): Promise<(mongoose.FlattenMaps<CompensationOthersDocument> & Required<{
-        _id: mongoose.FlattenMaps<unknown>;
-    }> & {
-        __v: number;
-    })[]>;
+    }, user?: any): Promise<any[]>;
     updateFinanceComment(id: string, user: any, comment?: string): Promise<{
         status: number;
         message: string;
     }>;
-    act(id: string, stage: 'reviewer' | 'approver' | 'poster', action: 'approve' | 'reject', userId?: string): Promise<CompensationOthers & mongoose.Document<unknown, any, any, Record<string, any>, {}> & Required<{
-        _id: unknown;
-    }> & {
-        __v: number;
-    }>;
+    act(id: string, stage: 'reviewer' | 'approver' | 'poster', action: 'approve' | 'reject', userId?: string): Promise<any>;
     switchApprovalAccount(_user: any, othersId: string, staffId: string, accountType: string): Promise<any>;
     switchApprovalAccountForAll(_user: any, othersId: string, accountType: string): Promise<any>;
-    findById(id: string): Promise<mongoose.FlattenMaps<CompensationOthersDocument> & Required<{
-        _id: mongoose.FlattenMaps<unknown>;
-    }> & {
-        __v: number;
-    }>;
+    findById(id: string): Promise<any>;
 }
 export {};
