@@ -102,6 +102,18 @@ __decorate([
     }),
     __metadata("design:type", String)
 ], CompensationOthersWorkflow.prototype, "posterStatus", void 0);
+__decorate([
+    (0, mongoose_1.Prop)({ type: [String], default: [] }),
+    __metadata("design:type", Array)
+], CompensationOthersWorkflow.prototype, "reviewerIds", void 0);
+__decorate([
+    (0, mongoose_1.Prop)({ type: [String], default: [] }),
+    __metadata("design:type", Array)
+], CompensationOthersWorkflow.prototype, "approverIds", void 0);
+__decorate([
+    (0, mongoose_1.Prop)({ type: [String], default: [] }),
+    __metadata("design:type", Array)
+], CompensationOthersWorkflow.prototype, "postingIds", void 0);
 exports.CompensationOthersWorkflow = CompensationOthersWorkflow = __decorate([
     (0, mongoose_1.Schema)({ _id: false })
 ], CompensationOthersWorkflow);

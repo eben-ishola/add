@@ -34,6 +34,10 @@ export declare class CompensationOthersService {
     private resolveEntityObjectId;
     private configTitleKey;
     private applyLiveGlCodes;
+    private toIdList;
+    private exactTitlePattern;
+    private findSourceConfig;
+    private buildListVisibilityClauses;
     private toObjectId;
     private normalizeIdentifier;
     private getUserIdentifierVariants;

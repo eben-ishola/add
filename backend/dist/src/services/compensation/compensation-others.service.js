@@ -111,6 +111,76 @@ let CompensationOthersService = CompensationOthersService_1 = class Compensation
         }
         return docs;
     }
+    toIdList(values) {
+        if (!Array.isArray(values))
+            return [];
+        return Array.from(new Set(values
+            .map((value) => this.normalizeIdentifier(value))
+            .filter((value) => Boolean(value))));
+    }
+    exactTitlePattern(title) {
+        const escaped = String(title ?? '')
+            .trim()
+            .replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        return new RegExp(`^\\s*${escaped}\\s*$`, 'i');
+    }
+    async findSourceConfig(configId, entity, title) {
+        if (!this.configModel)
+            return null;
+        const id = String(configId ?? '').trim();
+        if (mongoose_2.default.Types.ObjectId.isValid(id)) {
+            const byId = await this.configModel
+                .findById(id)
+                .select('_id reviewerIds approverIds postingIds')
+                .lean()
+                .exec();
+            if (byId)
+                return byId;
+        }
+        if (!title)
+            return null;
+        return this.configModel
+            .findOne({ entity, title: this.exactTitlePattern(title) })
+            .select('_id reviewerIds approverIds postingIds')
+            .lean()
+            .exec();
+    }
+    async buildListVisibilityClauses(identifiers) {
+        const ids = identifiers.filter(Boolean);
+        if (!ids.length)
+            return [];
+        const clauses = [
+            { 'workflow.reviewerIds': { $in: ids } },
+            { 'workflow.approverIds': { $in: ids } },
+            { 'workflow.postingIds': { $in: ids } },
+        ];
+        if (!this.configModel)
+            return clauses;
+        const configs = (await this.configModel
+            .find({
+            $or: [
+                { reviewerIds: { $in: ids } },
+                { approverIds: { $in: ids } },
+                { postingIds: { $in: ids } },
+            ],
+        })
+            .select('_id entity title')
+            .lean()
+            .exec());
+        if (!configs.length)
+            return clauses;
+        clauses.push({ config: { $in: configs.map((config) => config._id) } });
+        for (const config of configs) {
+            if (!config.entity || !String(config.title ?? '').trim())
+                continue;
+            clauses.push({
+                config: null,
+                entity: config.entity,
+                title: this.exactTitlePattern(config.title),
+            });
+        }
+        return clauses;
+    }
     toObjectId(value, field) {
         if (!value || !mongoose_2.default.Types.ObjectId.isValid(value)) {
             throw new common_1.BadRequestException(`Invalid ${field} provided.`);
@@ -295,18 +365,23 @@ let CompensationOthersService = CompensationOthersService_1 = class Compensation
             };
         });
         const totalAmount = entries.reduce((sum, entry) => sum + entry.amount, 0);
-        const configId = String(dto.configId ?? '').trim();
+        const sourceConfig = await this.findSourceConfig(dto.configId, entity, title);
         const created = await this.othersModel.create({
             entity,
             title,
             glCode,
-            config: mongoose_2.default.Types.ObjectId.isValid(configId)
-                ? new mongoose_2.default.Types.ObjectId(configId)
+            config: sourceConfig?._id
+                ? new mongoose_2.default.Types.ObjectId(String(sourceConfig._id))
                 : undefined,
             month,
             totalAmount,
             entries,
-            workflow,
+            workflow: {
+                ...workflow,
+                reviewerIds: this.toIdList(sourceConfig?.reviewerIds),
+                approverIds: this.toIdList(sourceConfig?.approverIds),
+                postingIds: this.toIdList(sourceConfig?.postingIds),
+            },
             status: 'PENDING_REVIEW',
             createdBy: dto.createdBy
                 ? this.toObjectId(dto.createdBy, 'createdBy')
@@ -336,6 +411,7 @@ let CompensationOthersService = CompensationOthersService_1 = class Compensation
                 { 'workflow.approverId': objectId },
                 { 'workflow.posterId': objectId },
                 { createdBy: objectId },
+                ...(await this.buildListVisibilityClauses(this.getUserIdentifierVariants(user))),
             ],
         });
         return { hasAssignments: count > 0, count };
@@ -375,17 +451,19 @@ let CompensationOthersService = CompensationOthersService_1 = class Compensation
             const objectIds = targetAssignedIdentifiers
                 .filter((id) => mongoose_2.default.Types.ObjectId.isValid(id))
                 .map((id) => new mongoose_2.default.Types.ObjectId(id));
-            if (objectIds.length) {
-                query.$or = [
+            const clauses = objectIds.length
+                ? [
                     { 'workflow.reviewerId': { $in: objectIds } },
                     { 'workflow.approverId': { $in: objectIds } },
                     { 'workflow.posterId': { $in: objectIds } },
                     { createdBy: { $in: objectIds } },
-                ];
-            }
-            else {
+                ]
+                : [];
+            clauses.push(...(await this.buildListVisibilityClauses(targetAssignedIdentifiers)));
+            if (!clauses.length) {
                 return [];
             }
+            query.$or = clauses;
         }
         const docs = await this.othersModel
             .find(query)

@@ -29,6 +29,9 @@ export declare class CompensationOthersWorkflow {
     reviewerStatus: string;
     approverStatus: string;
     posterStatus: string;
+    reviewerIds?: string[];
+    approverIds?: string[];
+    postingIds?: string[];
 }
 export declare const CompensationOthersWorkflowSchema: mongoose.Schema<CompensationOthersWorkflow, mongoose.Model<CompensationOthersWorkflow, any, any, any, mongoose.Document<unknown, any, CompensationOthersWorkflow, any, {}> & CompensationOthersWorkflow & {
     _id: mongoose.Types.ObjectId;
